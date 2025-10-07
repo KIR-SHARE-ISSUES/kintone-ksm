@@ -15,7 +15,7 @@ function drawChart(data) {
   const container = kintone.app.record.getSpaceElement('chart_space');
   if (!container) return;
 
-  container.innerHTML = ''; // 前のグラフを消す
+  container.innerHTML = '';
 
   const canvas = document.createElement('canvas');
   canvas.id = 'myChart';
@@ -54,12 +54,12 @@ function drawChart(data) {
 // 詳細画面でフォルダ管理アプリからCSV取得 → グラフ表示
 kintone.events.on('app.record.detail.show', async function(event) {
   const client = new KintoneRestAPIClient();
-  const folderNumber = event.record['フォルダ番号'].value;
-  const targetAppId = kintone.app.getLookupTargetAppId('フォルダ番号');
+  const folderNumber = event.record['グラフ番号'].value;
+  const targetAppId = kintone.app.getLookupTargetAppId('グラフ番号');
 
   const res = await client.record.getRecords({
     app: targetAppId,
-    query: `フォルダ番号 = "${folderNumber}"`
+    query: `グラフ番号 = "${folderNumber}"`
   });
 
   if (res.records.length === 0) {
@@ -73,3 +73,5 @@ kintone.events.on('app.record.detail.show', async function(event) {
   const data = csv2Array(csvText);
   drawChart(data);
 });
+
+
