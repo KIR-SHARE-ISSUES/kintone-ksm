@@ -1,6 +1,6 @@
-console.log("おｋ");
+console.log("ok");
 
-// CSVを配列に変換
+// CSVを配列に変換する関数
 function csv2Array(str) {
   const csvData = [];
   const lines = str.trim().split("\n");
@@ -10,9 +10,11 @@ function csv2Array(str) {
   return csvData;
 }
 
-// グラフを描画
+// グラフを描画する関数
 function drawChart(data) {
   const container = kintone.app.record.getSpaceElement('chart_space');
+  if (!container) return;
+
   container.innerHTML = ''; // 前のグラフを消す
 
   const canvas = document.createElement('canvas');
@@ -49,25 +51,19 @@ function drawChart(data) {
   });
 }
 
-// レコード表示時にCSVを取得してグラフ表示
-kintone.events.on('app.record.detail.show', async function(event) {
-  const folderNumber = event.record['表示対象フォルダ'].value;
-  const query = `フォルダ番号 = "${folderNumber}"`;
+// 添付ファイル選択時にグラフ表示
+kintone.events.on([
+  'app.record.create.change.添付ファイル',
+  'app.record.edit.change.添付ファイル'
+], async function(event) {
+  const files = event.record['添付ファイル'].value;
+  if (files.length === 0) return event;
 
-  const resp = await kintone.api(kintone.api.url('/k/v1/records', true), 'GET', {
-    app: 23,
-    query: query
-  });
-
-  if (resp.records.length === 0) {
-    alert('該当フォルダが見つかりません');
-    return;
-  }
-
-  const fileKey = resp.records[0]['添付ファイル'].value[0].fileKey;
+  const fileKey = files[0].fileKey;
   const fileResp = await kintone.api(kintone.api.url('/k/v1/file', true) + `?fileKey=${fileKey}`, 'GET', {});
   const csvText = new TextDecoder().decode(fileResp);
   const data = csv2Array(csvText);
   drawChart(data);
-});
 
+  return event;
+});
