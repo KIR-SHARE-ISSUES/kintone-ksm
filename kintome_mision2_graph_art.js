@@ -1,4 +1,4 @@
-console.log("ok");
+console.log("oK");
 
 // CSVを配列に変換する関数
 function csv2Array(str) {
@@ -59,7 +59,7 @@ kintone.events.on('app.record.detail.show', async function(event) {
 
   const res = await client.record.getRecords({
     app: targetAppId,
-    query: `グラフ番号 = "${folderNumber}"`
+    query: `フォルダ番号 = "${folderNumber}"`
   });
 
   if (res.records.length === 0) {
@@ -73,5 +73,6 @@ kintone.events.on('app.record.detail.show', async function(event) {
   const data = csv2Array(csvText);
   drawChart(data);
 });
+
 
 
