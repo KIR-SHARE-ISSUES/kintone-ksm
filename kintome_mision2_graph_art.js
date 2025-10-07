@@ -1,3 +1,5 @@
+console.log("ok");
+
 kintone.events.on('app.record.detail.show', async function(event) {
   const folderNumber = event.record['表示対象フォルダ'].value;
 
@@ -19,3 +21,4 @@ kintone.events.on('app.record.detail.show', async function(event) {
   const data = csv2Array(csvText);
   drawChart(data);
 });
+
