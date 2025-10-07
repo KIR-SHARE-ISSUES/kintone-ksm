@@ -10,7 +10,6 @@ function csv2Array(str) {
   return csvData;
 }
 
-// グラフを描画する関数
 function drawChart(data) {
   const container = kintone.app.record.getSpaceElement('chart_space');
   if (!container) return;
@@ -73,6 +72,7 @@ kintone.events.on('app.record.detail.show', async function(event) {
   const data = csv2Array(csvText);
   drawChart(data);
 });
+
 
 
 
