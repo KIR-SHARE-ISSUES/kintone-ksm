@@ -51,19 +51,25 @@ function drawChart(data) {
   });
 }
 
-// 添付ファイル選択時にグラフ表示
-kintone.events.on([
-  'app.record.create.change.添付ファイル',
-  'app.record.edit.change.添付ファイル'
-], async function(event) {
-  const files = event.record['添付ファイル'].value;
-  if (files.length === 0) return event;
+// 詳細画面でフォルダ管理アプリからCSV取得 → グラフ表示
+kintone.events.on('app.record.detail.show', async function(event) {
+  const client = new KintoneRestAPIClient();
+  const folderNumber = event.record['フォルダ番号'].value;
+  const targetAppId = kintone.app.getLookupTargetAppId('フォルダ番号');
 
-  const fileKey = files[0].fileKey;
+  const res = await client.record.getRecords({
+    app: targetAppId,
+    query: `フォルダ番号 = "${folderNumber}"`
+  });
+
+  if (res.records.length === 0) {
+    alert('該当フォルダが見つかりません');
+    return;
+  }
+
+  const fileKey = res.records[0]['添付ファイル'].value[0].fileKey;
   const fileResp = await kintone.api(kintone.api.url('/k/v1/file', true) + `?fileKey=${fileKey}`, 'GET', {});
   const csvText = new TextDecoder().decode(fileResp);
   const data = csv2Array(csvText);
   drawChart(data);
-
-  return event;
 });
