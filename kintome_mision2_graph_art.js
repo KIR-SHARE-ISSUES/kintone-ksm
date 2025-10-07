@@ -1,4 +1,4 @@
-console.log("ok");
+console.log("おｋ");
 
 // CSVを配列に変換
 function csv2Array(str) {
@@ -70,3 +70,4 @@ kintone.events.on('app.record.detail.show', async function(event) {
   const data = csv2Array(csvText);
   drawChart(data);
 });
+
