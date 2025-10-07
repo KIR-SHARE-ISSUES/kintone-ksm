@@ -1,3 +1,4 @@
+console.log("OK");
 function csv2Array(str) {
   const csvData = [];
   const lines = str.trim().split("\n");
