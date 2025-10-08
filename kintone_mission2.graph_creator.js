@@ -1,8 +1,8 @@
-console.log("ss");
+console.log("ok");
 
 kintone.events.on("app.record.detail.show", async (event) => {
   const record = event.record;
-  const folderId = record.フォルダ番号_2.value;
+  const folderId = record.グラフ番号.value;
   const space = kintone.app.record.getSpaceElement("sp");
 
   if (!folderId) {
