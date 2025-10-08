@@ -1,191 +1,74 @@
-console.log("００");
+console.log("ss");
 
-(function () {
-  "use strict";
+kintone.events.on("app.record.detail.show", async (event) => {
+  const record = event.record;
+  const folderId = record.フォルダ番号_2.value;
+  const space = kintone.app.record.getSpaceElement("sp");
 
-  const EVENTS = [
-    "app.record.detail.show",
-    "app.record.create.show",
-    "app.record.edit.show",
-    "app.record.create.change.フォルダ番号",
-    "app.record.edit.change.フォルダ番号",
-  ];
-
-  kintone.events.on(EVENTS, function (event) {
-    fetchAndDrawGraph(event);
+  if (!folderId) {
+    space.innerText = "フォルダ番号が未指定です";
     return event;
-  });
-
-  function fetchAndDrawGraph(event) {
-    const record = event.record;
-    const folderFieldCode = Object.keys(record).find((key) =>
-      key.startsWith("フォルダ番号_")
-    );
-    const folderNumber = folderFieldCode ? record[folderFieldCode].value : null;
-
-    const TITLE_FIELD_CODE = "グラフタイトル";
-    const graphSpaceContainer =
-      kintone.app.record.getSpaceElement("graph_space");
-    const SPACE_ELEMENT_ID = "graph_space";
-    const graphTitle = record[TITLE_FIELD_CODE]?.value || "データグラフ";
-
-    if (!graphSpaceContainer) {
-      console.warn("グラフ描画用のスペースフィールドが見つかりません。");
-      return;
-    }
-
-    if (!folderNumber) {
-      graphSpaceContainer.innerHTML =
-        '<p class="text-center text-gray-500">フォルダ番号が未指定です。</p>';
-      return;
-    }
-
-    const folderAppId = 23;
-    const query = `フォルダ番号 = "${folderNumber}"`;
-
-    kintone.api(
-      kintone.api.url("/k/v1/records", true),
-      "GET",
-      {
-        app: folderAppId,
-        query: query,
-        fields: ["添付ファイル"],
-      },
-      function (resp) {
-        const record = resp.records?.[0];
-        if (!record) {
-          graphSpaceContainer.innerHTML =
-            '<p class="text-center text-gray-500">該当フォルダが見つかりません。</p>';
-          return;
-        }
-
-        const files = record["添付ファイル"]?.value;
-        if (!files || files.length === 0) {
-          graphSpaceContainer.innerHTML =
-            '<p class="text-center text-gray-500">該当フォルダにファイルがありません。</p>';
-          return;
-        }
-
-        const fileKey = files[0]?.fileKey;
-        if (!fileKey) {
-          graphSpaceContainer.innerHTML =
-            '<p class="text-center text-red-500">ファイルキーが取得できませんでした。</p>';
-          return;
-        }
-
-        downloadFile(fileKey, graphSpaceContainer, graphTitle);
-      },
-      function (error) {
-        console.error("フォルダ保管アプリからの取得に失敗:", error);
-        graphSpaceContainer.innerHTML =
-          '<p class="text-center text-red-500">エラー: フォルダ情報の取得に失敗しました。</p>';
-      }
-    );
   }
 
-  function downloadFile(fileKey, graphContainer, title) {
-    graphContainer.innerHTML =
-      '<p class="text-center text-blue-500">ファイルをダウンロード中...</p>';
+  const client = new KintoneRestAPIClient();
+  const folderAppId = 23;
 
-    kintone.api(
-      kintone.api.url("/k/v1/file", true),
-      "GET",
-      { fileKey: fileKey },
-      function (resp) {
-        if (!(resp instanceof Blob)) {
-          graphContainer.innerHTML =
-            '<p class="text-center text-red-500">エラー: ファイル形式が不正です。</p>';
-          return;
-        }
+  try {
+    const res = await client.record.getRecord({
+      app: folderAppId,
+      id: folderId,
+    });
+    const fileKey = res.record.添付ファイル.value[0]?.fileKey;
 
-        const reader = new FileReader();
+    if (!fileKey) {
+      space.innerText = "添付ファイルが見つかりません";
+      return event;
+    }
 
-        reader.onload = function () {
-          const csvText = reader.result;
-          try {
-            const chartData = parseCSVData(csvText, title);
-            drawChart(graphContainer, chartData);
-          } catch (e) {
-            console.error("データ解析またはグラフ描画中にエラー:", e);
-            graphContainer.innerHTML =
-              '<p class="text-center text-red-500">エラー: データの解析に失敗しました。ファイル形式が不正です。</p>';
-          }
-        };
+    const fileData = await client.file.downloadFile({ fileKey });
+    const blob = new Blob([fileData]);
+    const text = await blob.text();
 
-        reader.onerror = function (e) {
-          console.error("ファイルの読み込み中にエラー:", e);
-          graphContainer.innerHTML =
-            '<p class="text-center text-red-500">エラー: ファイル内容の読み込みに失敗しました。</p>';
-        };
-
-        reader.readAsText(resp);
-      },
-      function (error) {
-        console.error("File Download Failed:", error);
-        graphContainer.innerHTML =
-          '<p class="text-center text-red-500">エラー: ファイルダウンロードに失敗しました。権限を確認してください。</p>';
-      }
-    );
-  }
-
-  function parseCSVData(csvText, title) {
-    const lines = csvText.trim().split("\n");
+    const lines = text.trim().split("\n");
+    const header = lines[0].split(",");
     const labels = [];
     const data = [];
 
     for (let i = 1; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (!line) continue;
-
-      const parts = line.split(",");
-      if (parts.length >= 2) {
-        labels.push(parts[0].trim());
-        data.push(parseFloat(parts[1].trim()));
-      }
+      const [label, count] = lines[i].split(",");
+      labels.push(label);
+      data.push(Number(count));
     }
 
-    return {
-      labels: labels,
-      datasets: [
-        {
-          label: title,
-          data: data,
-          backgroundColor: "rgba(75, 192, 192, 0.5)",
-          borderColor: "rgba(75, 192, 192, 1)",
-          borderWidth: 1,
-        },
-      ],
-    };
-  }
+    // グラフ描画
+    const canvas = document.createElement("canvas");
+    space.innerHTML = "";
+    space.appendChild(canvas);
 
-  function drawChart(container, chartData) {
-    container.innerHTML =
-      '<canvas id="kintoneGraphCanvas" style="max-width: 100%; height: 400px;"></canvas>';
-
-    const ctx = document.getElementById("kintoneGraphCanvas").getContext("2d");
-
-    new Chart(ctx, {
+    new Chart(canvas, {
       type: "bar",
-      data: chartData,
+      data: {
+        labels,
+        datasets: [
+          {
+            label: header[1],
+            data,
+            backgroundColor: "#ffa500",
+          },
+        ],
+      },
       options: {
         responsive: true,
-        maintainAspectRatio: false,
         plugins: {
-          legend: {
-            display: false,
-          },
-          title: {
-            display: true,
-            text: chartData.datasets[0].label,
-            font: { size: 16 },
-          },
-        },
-        scales: {
-          y: {
-            beginAtZero: true,
-          },
+          legend: { display: false },
+          title: { display: true, text: `${header[0]} vs ${header[1]}` },
         },
       },
     });
+  } catch (error) {
+    space.innerText = "データの取得に失敗しました";
+    console.error(error);
   }
-})();
+
+  return event;
+});
