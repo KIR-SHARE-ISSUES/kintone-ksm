@@ -1,4 +1,4 @@
-console.log("ｋｋ");
+console.log("００");
 
 (function () {
   "use strict";
@@ -18,10 +18,15 @@ console.log("ｋｋ");
 
   function fetchAndDrawGraph(event) {
     const record = event.record;
-    const folderNumber = record["フォルダ番号"]?.value;
+    const folderFieldCode = Object.keys(record).find((key) =>
+      key.startsWith("フォルダ番号_")
+    );
+    const folderNumber = folderFieldCode ? record[folderFieldCode].value : null;
+
     const TITLE_FIELD_CODE = "グラフタイトル";
+    const graphSpaceContainer =
+      kintone.app.record.getSpaceElement("graph_space");
     const SPACE_ELEMENT_ID = "graph_space";
-    const graphSpaceContainer = document.getElementById(SPACE_ELEMENT_ID);
     const graphTitle = record[TITLE_FIELD_CODE]?.value || "データグラフ";
 
     if (!graphSpaceContainer) {
@@ -157,9 +162,7 @@ console.log("ｋｋ");
     container.innerHTML =
       '<canvas id="kintoneGraphCanvas" style="max-width: 100%; height: 400px;"></canvas>';
 
-    const ctx = document
-      .getElementById("kintoneGraphCanvas")
-      .getContext("2d");
+    const ctx = document.getElementById("kintoneGraphCanvas").getContext("2d");
 
     new Chart(ctx, {
       type: "bar",
