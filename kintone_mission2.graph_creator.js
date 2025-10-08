@@ -1,7 +1,4 @@
-console.log("oo");
-
 kintone.events.on("app.record.detail.show", async (event) => {
-  console.log("グラフ表示処理開始");
 
   const record = event.record;
   const folderId = record.グラフ番号.value;
